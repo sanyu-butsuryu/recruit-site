@@ -24,19 +24,135 @@
     }
 
     document.addEventListener('DOMContentLoaded', function() {
-      document.querySelectorAll('[data-cta="apply_web"]').forEach(function(button) {
-        button.href = APPLY_URL;
-        button.target = '_blank';
-        button.rel = 'noopener';
-      });
+      function trackApplyEvent(event, params) {
+        if (typeof window.gtag === 'function') gtag('event', event, params);
+      }
 
       document.querySelectorAll('[data-cta]').forEach(function(button) {
         button.addEventListener('click', function() {
-          if (typeof window.gtag !== 'function') return;
-          const method = button.dataset.cta === 'apply_web' ? 'web' : 'tel';
-          const office = button.dataset.office || '';
-          gtag('event', method === 'web' ? 'apply_web_click' : 'apply_tel_click', { method: method, office: office });
+          if (button.dataset.cta === 'apply_web') {
+            trackApplyEvent('apply_web_click', { method: 'web', office: '', position: button.dataset.position });
+          } else {
+            trackApplyEvent('apply_tel_click', { method: 'tel', office: button.dataset.office || '' });
+          }
         });
+      });
+
+      const applyBox = document.getElementById('web-apply');
+      const fixedCta = document.querySelector('.fixed-cta');
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(function(entries) {
+          fixedCta.hidden = entries[0].isIntersecting;
+        });
+        observer.observe(applyBox);
+      }
+
+      const fullFormLink = document.getElementById('apply-fullform');
+      fullFormLink.href = APPLY_URL;
+      fullFormLink.addEventListener('click', function() {
+        trackApplyEvent('apply_fullform_click', {});
+      });
+
+      const form = document.getElementById('apply-form');
+      const name = document.getElementById('apply-name');
+      const phone = document.getElementById('apply-phone');
+      const contactTime = document.getElementById('apply-contact-time');
+      const consent = document.getElementById('apply-consent');
+      const submitButton = form.querySelector('button[type="submit"]');
+      const timeoutMessage = document.getElementById('apply-timeout');
+      const responseFrame = document.getElementById('apply-response');
+      const confirmation = document.getElementById('apply-confirmation');
+      let submitting = false;
+      let hasSubmitted = false;
+      let completionTimer;
+
+      function startForm(event) {
+        if (!event.target.closest('input, label, summary, button')) return;
+        form.removeEventListener('focusin', startForm);
+        form.removeEventListener('click', startForm);
+        trackApplyEvent('apply_form_start', {});
+      }
+      form.addEventListener('focusin', startForm);
+      form.addEventListener('click', startForm);
+
+      function normalizePhone(value) {
+        return value.replace(/[０-９]/g, function(digit) {
+          return String.fromCharCode(digit.charCodeAt(0) - 0xfee0);
+        }).replace(/[－−ー‐―‒–—ｰ]/g, '-')
+          .replace(/[^0-9-]/g, '')
+          .replace(/-+/g, '-')
+          .replace(/^-|-$/g, '');
+      }
+
+      function finishForm() {
+        if (!confirmation.hidden) return;
+        window.clearTimeout(completionTimer);
+        document.getElementById('apply-inputs').hidden = true;
+        confirmation.hidden = false;
+        confirmation.focus({ preventScroll: true });
+        confirmation.scrollIntoView({ block: 'center' });
+      }
+
+      responseFrame.addEventListener('load', function() {
+        if (hasSubmitted && responseFrame.contentDocument?.URL !== 'about:blank') finishForm();
+      });
+
+      form.addEventListener('formdata', function(event) {
+        if (!contactTime.value.trim()) event.formData.delete(contactTime.name);
+      });
+
+      form.addEventListener('submit', function(event) {
+        if (submitting) {
+          event.preventDefault();
+          return;
+        }
+
+        const office = form.querySelector('input[data-office]:checked');
+        const normalizedPhone = normalizePhone(phone.value);
+        const phoneDigits = normalizedPhone.replace(/-/g, '');
+        const errors = {
+          office: office ? '' : '営業所を選んでください',
+          name: name.value.trim() ? '' : 'お名前を入力してください',
+          phone: /^\d{10,11}$/.test(phoneDigits) ? '' : '電話番号をご確認ください',
+          consent: consent.checked ? '' : '同意にチェックを入れてください'
+        };
+
+        let firstError;
+        form.querySelectorAll('[data-field]').forEach(function(field) {
+          const message = errors[field.dataset.field];
+          const error = field.querySelector('.apply-form__error');
+          error.textContent = message;
+          error.hidden = !message;
+          field.querySelectorAll('input').forEach(function(input) {
+            if (message) input.setAttribute('aria-invalid', 'true');
+            else input.removeAttribute('aria-invalid');
+          });
+          if (message && !firstError) firstError = field;
+        });
+
+        if (firstError) {
+          event.preventDefault();
+          trackApplyEvent('apply_form_error', { field: firstError.dataset.field });
+          firstError.querySelector('input').focus({ preventScroll: true });
+          firstError.scrollIntoView({ block: 'center' });
+          return;
+        }
+
+        name.value = name.value.trim();
+        phone.value = normalizedPhone;
+        submitting = true;
+        hasSubmitted = true;
+        timeoutMessage.hidden = true;
+        submitButton.disabled = true;
+        submitButton.textContent = '送信中…';
+        trackApplyEvent('apply_form_submit', { office: office.dataset.office });
+        completionTimer = window.setTimeout(function() {
+          submitting = false;
+          submitButton.disabled = false;
+          submitButton.textContent = 'この内容で送る';
+          timeoutMessage.hidden = false;
+          if (typeof window.gtag === 'function') gtag('event', 'apply_form_timeout');
+        }, 15000);
       });
     });
   </script>
@@ -174,6 +290,30 @@
     .apply__message{margin:0 0 12px;font-size:19px;font-weight:900;line-height:1.7}
     .apply__safe{margin:0 0 22px;font-weight:700}
     .apply__notice{margin:13px 0 0;color:#d7e0ea;font-size:14px;text-align:center}
+    .apply-box{margin-top:22px;padding:clamp(14px,4vw,22px);border-radius:12px;scroll-margin-top:16px;color:var(--navy);background:var(--white)}
+    .apply-box h3{margin:0 0 5px;font-size:22px;font-weight:900}
+    .apply-box__intro{margin:0 0 20px;line-height:1.6}
+    .apply-form{display:grid;gap:16px}
+    .apply-form fieldset{min-width:0;margin:0;padding:0;border:0}
+    .apply-form__label{display:block;margin:0 0 6px;padding:0;font-weight:800;line-height:1.5}
+    .apply-form__label small{font-size:13px;color:var(--muted)}
+    .apply-form__choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .apply-form__choices label{position:relative;display:flex;cursor:pointer}
+    .apply-form__choices input{position:absolute;width:1px;height:1px;opacity:0}
+    .apply-form__choices span{display:grid;flex:1;min-height:54px;place-items:center;padding:8px 5px;border:2px solid var(--line);border-radius:8px;font-size:16px;font-weight:800;line-height:1.35;text-align:center}
+    .apply-form__choices input:checked + span{border-color:var(--navy);background:var(--yellow)}
+    .apply-form__choices input:focus-visible + span{outline:2px solid var(--navy);outline-offset:2px}
+    .apply-form__text{display:block;width:100%;min-height:52px;padding:10px 12px;border:2px solid var(--line);border-radius:8px;color:var(--ink);background:var(--white);font:inherit;font-size:16px}
+    .apply-form__text:focus{border-color:var(--navy);outline:1px solid var(--navy)}
+    .apply-form__error{margin:5px 0 0;color:#a6221b;font-size:14px;font-weight:700;line-height:1.5}
+    .apply-form summary{font-size:16px;line-height:1.5}
+    .apply-form__consent{display:flex;align-items:flex-start;gap:9px;min-height:44px;cursor:pointer;font-weight:700;line-height:1.55}
+    .apply-form__consent input{flex:none;width:23px;height:23px;margin:0;accent-color:var(--navy)}
+    .apply-form__privacy,.apply-box__fullform{font-size:14px;text-underline-offset:3px}
+    .apply-form .button{font-family:inherit;cursor:pointer}
+    .apply-form .button:disabled{opacity:.65;cursor:default}
+    .apply-box__fullform{display:block;margin-top:14px;text-align:center}
+    .apply-box__confirmation{margin:0;font-weight:800}
     .footer{padding:38px 22px 116px;text-align:center;background:#fff}
     .footer img{width:210px;margin:0 auto 17px}.footer strong{display:block}.footer address{font-style:normal}.footer__office{margin-top:12px}.footer__office span{display:block;font-weight:700;font-size:.92em}
     .fixed-cta{position:fixed;z-index:30;right:0;bottom:0;left:0;padding:9px max(12px,env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(255,255,255,.96);box-shadow:0 -6px 22px rgba(0,0,0,.15)}
@@ -292,7 +432,7 @@
         </div>
       </section>
 
-      <section class="mid-cta" aria-label="応募案内"><p>希望に合うコースを、<br>WEBか電話でお聞かせください。</p><a class="button" href="#web-apply" data-cta="apply_web">WEBで応募する（24時間受付）</a></section>
+      <section class="mid-cta" aria-label="応募案内"><p>希望に合うコースを、<br>WEBか電話でお聞かせください。</p><a class="button" href="#web-apply" data-cta="apply_web" data-position="mid1">WEBで応募する（24時間受付）</a></section>
 
       <section class="section" aria-labelledby="flow-title">
         <p class="eyebrow">1日の流れ</p>
@@ -345,7 +485,7 @@
         </div>
       </section>
 
-      <section class="mid-cta" aria-label="応募案内"><p>帰りたい時間も、<br>まずは聞かせてください。</p><a class="button" href="#web-apply" data-cta="apply_web">WEBで応募する（24時間受付）</a></section>
+      <section class="mid-cta" aria-label="応募案内"><p>帰りたい時間も、<br>まずは聞かせてください。</p><a class="button" href="#web-apply" data-cta="apply_web" data-position="mid2">WEBで応募する（24時間受付）</a></section>
 
       <section class="section section--pale philosophy" aria-labelledby="philosophy-title">
         <p class="eyebrow">私たちの考え方</p>
@@ -385,7 +525,59 @@
           <p class="eyebrow">応募方法</p>
           <h2 class="title" id="apply-title">応募は、WEBか電話で</h2>
           <p class="apply__message">WEBなら24時間いつでも受け付けています。<br>「話を聞いてみたいだけ」「まだ転職を迷っている」という段階でもかまいません。</p>
-          <a class="button" href="#web-apply" data-cta="apply_web">WEBで応募する（24時間受付）</a>
+          <div class="apply-box" id="web-apply" tabindex="-1">
+            <div id="apply-inputs">
+              <h3 id="apply-form-title">WEB応募</h3>
+              <p class="apply-box__intro">入力は1分。文字入力はお名前と電話番号だけ。<br>まずは話を聞くだけでも大丈夫です。</p>
+              <form class="apply-form" id="apply-form" aria-labelledby="apply-form-title" method="POST" action="https://docs.google.com/forms/d/e/1FAIpQLSf0qiHFPbfwBFgmo0yllzILHfNVqZ1naiKqC25GOP5JBusvhQ/formResponse" target="apply-response" novalidate>
+                <fieldset data-field="office">
+                  <legend class="apply-form__label">希望の営業所 <small>必須</small></legend>
+                  <div class="apply-form__choices">
+                    <label><input type="radio" name="entry.837331533" value="一宮営業所" data-office="ichinomiya" aria-describedby="apply-office-error" required><span>一宮営業所</span></label>
+                    <label><input type="radio" name="entry.837331533" value="豊田営業所" data-office="toyota" aria-describedby="apply-office-error" required><span>豊田営業所</span></label>
+                  </div>
+                  <p class="apply-form__error" id="apply-office-error" hidden></p>
+                </fieldset>
+                <fieldset>
+                  <legend class="apply-form__label">ご希望 <small>任意</small></legend>
+                  <div class="apply-form__choices">
+                    <label><input type="radio" name="entry.2141324543" value="応募する"><span>応募する</span></label>
+                    <label><input type="radio" name="entry.2141324543" value="まずは話を聞きたい"><span>まずは話を聞きたい</span></label>
+                  </div>
+                </fieldset>
+                <div data-field="name">
+                  <label class="apply-form__label" for="apply-name">お名前 <small>必須</small></label>
+                  <input class="apply-form__text" id="apply-name" type="text" name="entry.1220902548" autocomplete="name" aria-describedby="apply-name-error" required>
+                  <p class="apply-form__error" id="apply-name-error" hidden></p>
+                </div>
+                <div data-field="phone">
+                  <label class="apply-form__label" for="apply-phone">電話番号 <small>必須</small></label>
+                  <input class="apply-form__text" id="apply-phone" type="tel" name="entry.1364088990" inputmode="tel" autocomplete="tel" aria-describedby="apply-phone-error" required>
+                  <p class="apply-form__error" id="apply-phone-error" hidden></p>
+                </div>
+                <details>
+                  <summary>ほかに伝えたいことがあれば（任意）</summary>
+                  <div class="detail-body">
+                    <label class="apply-form__label" for="apply-contact-time">連絡のつきやすい時間帯（任意）</label>
+                    <input class="apply-form__text" id="apply-contact-time" type="text" name="entry.2067792326">
+                  </div>
+                </details>
+                <div data-field="consent">
+                  <label class="apply-form__consent">
+                    <input id="apply-consent" type="checkbox" name="entry.1096225514" value="「いただいた情報は、採用の選考とご連絡にだけ使います。」に同意します" aria-describedby="apply-consent-error" required>
+                    <span>「いただいた情報は、採用の選考とご連絡にだけ使います。」に同意します（必須）</span>
+                  </label>
+                  <p class="apply-form__error" id="apply-consent-error" hidden></p>
+                  <a class="apply-form__privacy" href="privacy.html">個人情報の取扱い</a>
+                </div>
+                <p class="apply-form__error" id="apply-timeout" role="alert" hidden>送信に時間がかかっています。通信の良い場所でもう一度「この内容で送る」を押すか、お電話でご連絡ください。</p>
+                <button class="button" type="submit">この内容で送る</button>
+              </form>
+              <a class="apply-box__fullform" id="apply-fullform" href="https://forms.gle/9XFTZcqSZX7ciFRs6" target="_blank" rel="noopener">くわしく入力したい方はこちら（別の画面が開きます）</a>
+            </div>
+            <iframe id="apply-response" name="apply-response" src="about:blank" title="応募の送信先" tabindex="-1" aria-hidden="true" hidden></iframe>
+            <p class="apply-box__confirmation" id="apply-confirmation" tabindex="-1" hidden>ご応募ありがとうございました。担当の営業所から、お電話でご連絡します。</p>
+          </div>
           
           <a class="button button--tel" href="tel:0586527007" data-cta="apply_tel" data-office="ichinomiya">一宮営業所に電話する　<span style="white-space:nowrap">0586-52-7007</span></a><a class="button button--tel" href="tel:0565417676" data-cta="apply_tel" data-office="toyota">豊田営業所に電話する　<span style="white-space:nowrap">0565-41-7676</span></a><p class="apply__privacy">ご応募の前に<a href="privacy.html">個人情報の取扱い</a>をご確認ください。</p>
           
@@ -396,6 +588,6 @@
 
     <footer class="footer"><img src="img/logo.png" alt="三友物流株式会社 SINCE 1915" loading="lazy"><strong>三友物流株式会社</strong><div class="footer__office"><span>一宮営業所</span><address>愛知県一宮市大和町氏永字仲林140-1</address></div><div class="footer__office"><span>豊田営業所</span><address>愛知県豊田市大島町錦25</address></div><p class="footer__privacy"><a href="privacy.html">個人情報の取扱い</a></p></footer>
   </div>
-  <aside class="fixed-cta" aria-label="応募"><a class="button" href="#web-apply" data-cta="apply_web">WEBで応募する（24時間受付）</a></aside>
+  <aside class="fixed-cta" aria-label="応募"><a class="button" href="#web-apply" data-cta="apply_web" data-position="fixed">WEBで応募する（24時間受付）</a></aside>
 </body>
 </html>
