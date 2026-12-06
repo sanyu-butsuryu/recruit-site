@@ -185,6 +185,9 @@
     .hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,24,47,.05) 0,rgba(6,24,47,.12) 28%,rgba(6,24,47,.76) 59%,rgba(6,24,47,.98) 100%)}
     .hero__inner{min-height:100svh;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 20px 26px}
     .hero__logo-wrap{width:205px;padding:0;background:none;box-shadow:none}.hero__logo-wrap img{filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
+    .hero__identity{align-self:flex-start;margin:8px 0 0;padding:5px 8px;border-radius:4px;background:rgba(6,24,47,.78);font-size:13px;line-height:1.5}
+    .hero__identity a,.apply-box__notice a{text-underline-offset:3px}
+    .hero__photo-note{margin:4px 0 0;font-size:12px}
     .hero__copy{margin-top:auto;padding-top:48vh}
     .hero__job{margin:0 0 9px;font-size:14px;font-weight:700}
     .hero__client-badge{display:inline-block;max-width:100%;margin:0 0 14px;padding:7px 12px;border:1px solid rgba(255,255,255,.65);border-radius:999px;color:var(--navy);background:var(--yellow);box-shadow:0 5px 16px rgba(0,0,0,.2);font-size:14px;font-weight:900;line-height:1.45;text-shadow:none}
@@ -192,6 +195,7 @@
     .hero h1 em{display:block;color:#ff8a18;font-style:normal}
     .hero__salary{margin:0 0 18px;font-size:15px;font-weight:800}
     .hero__salary strong{display:block;color:#fff;font-size:clamp(42px,12vw,60px);font-weight:900;line-height:1.1;letter-spacing:-.06em}
+    .hero__salary-note{display:block;width:fit-content;margin-top:6px;padding:4px 8px;border-radius:4px;background:rgba(6,24,47,.78);font-size:13px;font-weight:400;line-height:1.5}
 
     .numbers{padding:64px 22px;background:#fff}
     .numbers__grid{display:grid;gap:30px}
@@ -292,6 +296,7 @@
     .apply__notice{margin:13px 0 0;color:#d7e0ea;font-size:14px;text-align:center}
     .apply-box{margin-top:22px;padding:clamp(14px,4vw,22px);border-radius:12px;scroll-margin-top:16px;color:var(--navy);background:var(--white)}
     .apply-box h3{margin:0 0 5px;font-size:22px;font-weight:900}
+    .apply-box__notice{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.6}
     .apply-box__intro{margin:0 0 20px;line-height:1.6}
     .apply-form{display:grid;gap:16px}
     .apply-form fieldset{min-width:0;margin:0;padding:0;border:0}
@@ -316,6 +321,7 @@
     .apply-box__confirmation{margin:0;font-weight:800}
     .footer{padding:38px 22px 116px;text-align:center;background:#fff}
     .footer img{width:210px;margin:0 auto 17px}.footer strong{display:block}.footer address{font-style:normal}.footer__office{margin-top:12px}.footer__office span{display:block;font-weight:700;font-size:.92em}
+    .footer__company,.footer__photo-note{margin:10px 0 0;color:var(--muted);font-size:13px}
     .fixed-cta{position:fixed;z-index:30;right:0;bottom:0;left:0;padding:9px max(12px,env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(255,255,255,.96);box-shadow:0 -6px 22px rgba(0,0,0,.15)}
     .fixed-cta .button{max-width:490px;min-height:52px;margin:0 auto;padding:11px;font-size:15px}
     @media(max-width:380px){.section{padding-right:18px;padding-left:18px}.hero__inner{padding-right:18px;padding-left:18px}.photo-wide,.training-photo,.flow-photo,.safety-photo{margin-right:-18px;margin-left:-18px}.detail-list>div,.info-list>div{grid-template-columns:80px minmax(0,1fr)}.selection{padding:17px 10px}.selection ol li{font-size:14px}.course li{padding-right:13px;padding-left:13px}}
@@ -342,12 +348,17 @@
       <img class="hero__photo" src="img/hero_p.png" alt="晴れた日の物流センターで冷蔵車の運転席へ向かうドライバー">
       <div class="hero__inner">
         <div class="hero__logo-wrap"><img src="img/logo_white.png" alt="三友物流株式会社 SINCE 1915"></div>
+        <div class="hero__identity">
+          募集・応募受付：三友物流株式会社<br>
+          <a href="https://sanyu-logi.com/company/" target="_blank" rel="noopener">会社概要（公式サイト）</a>
+          <p class="hero__photo-note">写真はイメージです</p>
+        </div>
         <div class="hero__copy">
           <p class="hero__job">三友物流 一宮営業所・豊田営業所<br>食品スーパーへのルート配送ドライバー</p>
           <p class="hero__client-badge">カネスエさん・フェルナさんのお仕事が9割以上</p>
           <h1>長く続けられる理由が、<br>ここにある。<em>あなたの声が、<br>ちゃんと届く。</em></h1>
           <a class="hero__system" href="system.html">自社開発の「従業員ファーストシステム」を<br>一宮・豊田の両営業所で導入<span class="hero__system-link">従業員ファーストシステムとは？ ›</span></a>
-          <p class="hero__salary">月給 <strong style="white-space:nowrap;font-size:min(45px,9.4vw)">32.7万〜49.2万円</strong></p>
+          <p class="hero__salary">月給 <strong style="white-space:nowrap;font-size:min(45px,9.4vw)">32.7万〜49.2万円</strong><small class="hero__salary-note">コース・時間帯別の目安。残業手当・深夜手当などを含みます（詳しくは下の表）</small></p>
         </div>
       </div>
     </header>
@@ -528,6 +539,7 @@
           <div class="apply-box" id="web-apply" tabindex="-1">
             <div id="apply-inputs">
               <h3 id="apply-form-title">WEB応募</h3>
+              <p class="apply-box__notice">この応募欄は、三友物流株式会社がドライバー採用の選考とご連絡のために使います。入力内容は Google フォームで受け付け、担当の営業所からお電話します。<br><a href="privacy.html">個人情報の取扱い</a></p>
               <p class="apply-box__intro">入力は1分。文字入力はお名前と電話番号だけ。<br>まずは話を聞くだけでも大丈夫です。</p>
               <form class="apply-form" id="apply-form" aria-labelledby="apply-form-title" method="POST" action="https://docs.google.com/forms/d/e/1FAIpQLSf0qiHFPbfwBFgmo0yllzILHfNVqZ1naiKqC25GOP5JBusvhQ/formResponse" target="apply-response" novalidate>
                 <fieldset data-field="office">
@@ -586,7 +598,11 @@
       </section>
     </main>
 
-    <footer class="footer"><img src="img/logo.png" alt="三友物流株式会社 SINCE 1915" loading="lazy"><strong>三友物流株式会社</strong><div class="footer__office"><span>一宮営業所</span><address>愛知県一宮市大和町氏永字仲林140-1</address></div><div class="footer__office"><span>豊田営業所</span><address>愛知県豊田市大島町錦25</address></div><p class="footer__privacy"><a href="privacy.html">個人情報の取扱い</a></p></footer>
+    <footer class="footer"><img src="img/logo.png" alt="三友物流株式会社 SINCE 1915" loading="lazy"><strong>三友物流株式会社</strong>
+      <address class="footer__company">本社 〒457-0807 愛知県名古屋市南区鶴見通6-2-2<br>TEL 052-613-7206<br>公式サイト <a href="https://sanyu-logi.com/">https://sanyu-logi.com/</a></address>
+      <div class="footer__office"><span>一宮営業所</span><address>愛知県一宮市大和町氏永字仲林140-1</address></div><div class="footer__office"><span>豊田営業所</span><address>愛知県豊田市大島町錦25</address></div><p class="footer__privacy"><a href="privacy.html">個人情報の取扱い</a></p>
+      <p class="footer__photo-note">掲載の写真はイメージです</p>
+    </footer>
   </div>
   <aside class="fixed-cta" aria-label="応募"><a class="button" href="#web-apply" data-cta="apply_web" data-position="fixed">WEBで応募する（24時間受付）</a></aside>
 </body>
