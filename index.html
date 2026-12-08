@@ -76,12 +76,17 @@
       form.addEventListener('click', startForm);
 
       function normalizePhone(value) {
-        return value.replace(/[０-９]/g, function(digit) {
+        const normalized = value.replace(/[０-９]/g, function(digit) {
           return String.fromCharCode(digit.charCodeAt(0) - 0xfee0);
-        }).replace(/[－−ー‐―‒–—ｰ]/g, '-')
-          .replace(/[^0-9-]/g, '')
+        }).replace(/[－−ー‐―‒–—ｰ]/g, '-');
+        const phone = normalized.replace(/[^0-9-]/g, '')
           .replace(/-+/g, '-')
           .replace(/^-|-$/g, '');
+        const international = phone.match(/^81-?((?:\d-?){9,10})$/);
+        if (international && /^\s*\+?81[0-9\s-]*$/.test(normalized)) {
+          return '0' + international[1];
+        }
+        return phone;
       }
 
       function finishForm() {
@@ -113,7 +118,7 @@
         const errors = {
           office: office ? '' : '営業所を選んでください',
           name: name.value.trim() ? '' : 'お名前を入力してください',
-          phone: /^\d{10,11}$/.test(phoneDigits) ? '' : '電話番号をご確認ください',
+          phone: /^\d{10,11}$/.test(phoneDigits) ? '' : '電話番号は数字10〜11桁で入力してください（例：090-1234-5678）',
           consent: consent.checked ? '' : '同意にチェックを入れてください'
         };
 
@@ -310,6 +315,7 @@
     .apply-form__choices input:focus-visible + span{outline:2px solid var(--navy);outline-offset:2px}
     .apply-form__text{display:block;width:100%;min-height:52px;padding:10px 12px;border:2px solid var(--line);border-radius:8px;color:var(--ink);background:var(--white);font:inherit;font-size:16px}
     .apply-form__text:focus{border-color:var(--navy);outline:1px solid var(--navy)}
+    .apply-form__hint{margin:5px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
     .apply-form__error{margin:5px 0 0;color:#a6221b;font-size:14px;font-weight:700;line-height:1.5}
     .apply-form summary{font-size:16px;line-height:1.5}
     .apply-form__consent{display:flex;align-items:flex-start;gap:9px;min-height:44px;cursor:pointer;font-weight:700;line-height:1.55}
@@ -540,7 +546,7 @@
             <div id="apply-inputs">
               <h3 id="apply-form-title">WEB応募</h3>
               <p class="apply-box__notice">この応募欄は、三友物流株式会社がドライバー採用の選考とご連絡のために使います。入力内容は Google フォームで受け付け、担当の営業所からお電話します。<br><a href="privacy.html">個人情報の取扱い</a></p>
-              <p class="apply-box__intro">入力は1分。文字入力はお名前と電話番号だけ。<br>まずは話を聞くだけでも大丈夫です。</p>
+              <p class="apply-box__intro"><strong>まずは話を聞くだけでも大丈夫。最初に営業所をお選びください。</strong></p>
               <form class="apply-form" id="apply-form" aria-labelledby="apply-form-title" method="POST" action="https://docs.google.com/forms/d/e/1FAIpQLSf0qiHFPbfwBFgmo0yllzILHfNVqZ1naiKqC25GOP5JBusvhQ/formResponse" target="apply-response" novalidate>
                 <fieldset data-field="office">
                   <legend class="apply-form__label">希望の営業所 <small>必須</small></legend>
@@ -564,7 +570,8 @@
                 </div>
                 <div data-field="phone">
                   <label class="apply-form__label" for="apply-phone">電話番号 <small>必須</small></label>
-                  <input class="apply-form__text" id="apply-phone" type="tel" name="entry.1364088990" inputmode="tel" autocomplete="tel" aria-describedby="apply-phone-error" required>
+                  <input class="apply-form__text" id="apply-phone" type="tel" name="entry.1364088990" inputmode="tel" autocomplete="tel" placeholder="例：090-1234-5678" aria-describedby="apply-phone-hint apply-phone-error" required>
+                  <p class="apply-form__hint" id="apply-phone-hint">数字10〜11桁（ハイフンはあってもなくても大丈夫です）</p>
                   <p class="apply-form__error" id="apply-phone-error" hidden></p>
                 </div>
                 <details>
@@ -604,6 +611,6 @@
       <p class="footer__photo-note">掲載の写真はイメージです</p>
     </footer>
   </div>
-  <aside class="fixed-cta" aria-label="応募"><a class="button" href="#web-apply" data-cta="apply_web" data-position="fixed">WEBで応募する（24時間受付）</a></aside>
+  <aside class="fixed-cta" aria-label="応募"><a class="button" href="#web-apply" data-cta="apply_web" data-position="fixed">WEB応募欄を見る（24時間受付）</a></aside>
 </body>
 </html>
