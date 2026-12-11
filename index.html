@@ -65,6 +65,8 @@
       const confirmation = document.getElementById('apply-confirmation');
       let submitting = false;
       let hasSubmitted = false;
+      let submittedOffice;
+      let submittedWithEmail;
       let completionTimer;
 
       function startForm(event) {
@@ -98,7 +100,26 @@
 
       function finishForm() {
         if (!confirmation.hidden) return;
+        hasSubmitted = false;
         window.clearTimeout(completionTimer);
+
+        if (submittedOffice === 'ichinomiya' || submittedOffice === 'toyota') {
+          const params = new URLSearchParams({ office: submittedOffice });
+          if (submittedWithEmail) params.set('mail', '1');
+          try {
+            const storage = window.sessionStorage;
+            storage.setItem('sanyu_apply_done', submittedOffice);
+            try {
+              window.location.assign('thanks.html?' + params.toString());
+              return;
+            } catch {
+              storage.removeItem('sanyu_apply_done');
+            }
+          } catch {
+            // 保存できないときは、このページで受付を案内する。
+          }
+        }
+
         document.getElementById('apply-inputs').hidden = true;
         confirmation.hidden = false;
         confirmation.focus({ preventScroll: true });
@@ -166,6 +187,8 @@
         document.getElementById('apply-confirmation-office').hidden = false;
         document.getElementById('apply-confirmation-mail').hidden = !normalizedEmail;
 
+        submittedOffice = office.dataset.office;
+        submittedWithEmail = Boolean(normalizedEmail);
         submitting = true;
         hasSubmitted = true;
         timeoutMessage.hidden = true;
