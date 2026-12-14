@@ -49,8 +49,23 @@
 
       const fullFormLink = document.getElementById('apply-fullform');
       fullFormLink.href = APPLY_URL;
-      fullFormLink.addEventListener('click', function() {
-        trackApplyEvent('apply_fullform_click', {});
+      fullFormLink.addEventListener('click', function(event) {
+        if (typeof window.gtag !== 'function') return;
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+          trackApplyEvent('apply_fullform_click', {});
+          return;
+        }
+
+        event.preventDefault();
+        function openFullForm() {
+          if (navigationTimer === null) return;
+          window.clearTimeout(navigationTimer);
+          navigationTimer = null;
+          window.location.assign(fullFormLink.href);
+        }
+        // 計測タグの読み込みが遅くても、フォームへの移動を止めない。
+        let navigationTimer = window.setTimeout(openFullForm, 500);
+        trackApplyEvent('apply_fullform_click', { event_callback: openFullForm });
       });
 
       const form = document.getElementById('apply-form');
@@ -644,7 +659,7 @@
                 <p class="apply-form__error" id="apply-timeout" role="alert" hidden>送信に時間がかかっています。通信の良い場所でもう一度「この内容で送る」を押すか、お電話でご連絡ください。</p>
                 <button class="button" type="submit">この内容で送る</button>
               </form>
-              <a class="apply-box__fullform" id="apply-fullform" href="https://forms.gle/9XFTZcqSZX7ciFRs6" target="_blank" rel="noopener">くわしく入力したい方はこちら（別の画面が開きます）</a>
+              <a class="apply-box__fullform" id="apply-fullform" href="https://forms.gle/9XFTZcqSZX7ciFRs6">くわしく入力したい方はこちら（Google フォームに移ります）</a>
             </div>
             <iframe id="apply-response" name="apply-response" src="about:blank" title="応募の送信先" tabindex="-1" aria-hidden="true" hidden></iframe>
             <div class="apply-box__confirmation" id="apply-confirmation" tabindex="-1" hidden>
