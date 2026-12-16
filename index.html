@@ -25,7 +25,9 @@
 
     document.addEventListener('DOMContentLoaded', function() {
       function trackApplyEvent(event, params) {
-        if (typeof window.gtag === 'function') gtag('event', event, params);
+        if (typeof window.gtag !== 'function') return false;
+        gtag('event', event, params);
+        return true;
       }
 
       document.querySelectorAll('[data-cta]').forEach(function(button) {
@@ -48,9 +50,11 @@
       }
 
       const fullFormLink = document.getElementById('apply-fullform');
+      let fullFormClicked = false;
       fullFormLink.href = APPLY_URL;
       fullFormLink.addEventListener('click', function(event) {
         if (typeof window.gtag !== 'function') return;
+        fullFormClicked = true;
         if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
           trackApplyEvent('apply_fullform_click', {});
           return;
@@ -83,15 +87,51 @@
       let submittedOffice;
       let submittedWithEmail;
       let completionTimer;
+      let formStarted = false;
+      let submitTracked = false;
+      let leaveTracked = false;
+      let lastField;
+      const completedFields = new Set();
 
       function startForm(event) {
         if (!event.target.closest('input, label, summary, button')) return;
         form.removeEventListener('focusin', startForm);
         form.removeEventListener('click', startForm);
-        trackApplyEvent('apply_form_start', {});
+        formStarted = trackApplyEvent('apply_form_start', {});
       }
       form.addEventListener('focusin', startForm);
       form.addEventListener('click', startForm);
+
+      function trackField(input, field) {
+        const isChoice = input.type === 'radio' || input.type === 'checkbox';
+        input.addEventListener('focus', function() {
+          lastField = field;
+        });
+        function trackFieldDone() {
+          if (completedFields.has(field) || !(isChoice ? input.checked : input.value.trim())) return;
+          if (trackApplyEvent('apply_field_done', { field })) completedFields.add(field);
+        }
+        input.addEventListener('change', trackFieldDone);
+        if (!isChoice) input.addEventListener('blur', trackFieldDone);
+      }
+
+      form.querySelectorAll('input[data-office]').forEach(function(input) {
+        trackField(input, 'office');
+      });
+      trackField(name, 'name');
+      trackField(phone, 'phone');
+      trackField(email, 'email');
+      trackField(contactTime, 'contact_time');
+      trackField(consent, 'consent');
+
+      function trackFormLeave() {
+        if (!formStarted || !lastField || leaveTracked || submitting || submitTracked || fullFormClicked) return;
+        leaveTracked = trackApplyEvent('apply_form_leave', { field: lastField, transport_type: 'beacon' });
+      }
+      window.addEventListener('pagehide', trackFormLeave);
+      document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'hidden') trackFormLeave();
+      });
 
       function normalizePhone(value) {
         const normalized = value.replace(/[０-９]/g, function(digit) {
@@ -209,7 +249,7 @@
         timeoutMessage.hidden = true;
         submitButton.disabled = true;
         submitButton.textContent = '送信中…';
-        trackApplyEvent('apply_form_submit', { office: office.dataset.office });
+        submitTracked = trackApplyEvent('apply_form_submit', { office: office.dataset.office }) || submitTracked;
         completionTimer = window.setTimeout(function() {
           submitting = false;
           submitButton.disabled = false;
